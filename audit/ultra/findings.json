@@ -1,0 +1,110 @@
+[
+  {
+    "id": "ULTRA-01",
+    "级别": "高",
+    "类别": "工具执行与隔离",
+    "路径": "Dockerfile",
+    "行号": "13-45",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/Dockerfile#L45",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。智能体 Bash 由 norma 在部署环境内执行（server/assembly.go 约 308-321 行把交互式 shell 注入 Bash；server/customtool.go 412 行 exec 本机解释器）。该提交没有 security/sandbox。Dockerfile 未设置 USER，CMD 为 [\"-addr\", \":8787\", \"-proxy\", \":8788\"]。docker-compose.yml 48-54 行把宿主机 ./data 与 ./skills 可写挂入容器；hardened 覆盖层需另附文件，不是默认。db/security_policy.go 48-51 行：只读模式默认 false，风险引擎默认 true，出站模式默认 off。intercept/intercept.go 360 行裁决器默认关闭，338 行失败动作为 allow；guard/guard.go 332-333 行在未命中规则且裁决器未启用时返回允许。db/db.go 567-573 行数据外泄管道规则入库时 enabled=false。security/policy/isolate.go 只剥离本进程环境，Docker 中 PID 1 的 start.sh 仍持有原始环境变量。",
+    "建议": "默认启用只读根文件系统、非 root 用户和写白名单；把出站强制与只读模式作为首次接触的默认；把数据外泄规则默认启用或改为需显式关闭。内核沙箱若已在后续提交实现，应在升级说明中单列，本基准不含该代码。"
+  },
+  {
+    "id": "ULTRA-02",
+    "级别": "中",
+    "类别": "情报凭据与拉取信任",
+    "路径": "db/schema.sql",
+    "行号": "395,1461-1462",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/db/schema.sql#L1462",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。sec_sources.auth_token 与 llm_profiles.api_key 均为 TEXT 明文。情报列表用 auth_token_set 布尔值，SecuritySourceAuthToken 单独读取（db/security_intel.go 361-367 行）。LLM 结构体 APIKey 的 JSON 标签为 \"-\"（db/config.go 21 行）。security/intel/fetch.go 126-141 行只接受绝对 http(s)，把 MISP 密钥原样放入 Authorization，TAXII 使用 Bearer；45-52 行重定向只拒绝非 http(s)。没有私网、链路本地或云元数据地址拒绝。定时源含 misp（db/security_intel.go 381-382 行）。正文方面：PromoteRuleImport 将新正文置为 validated（约 1009-1013 行），active 须再经 approved（1114-1119 行）；ActiveIndicators 只读 status='active'（db/security_policy.go 251-257 行）。",
+    "建议": "将情报令牌与模型密钥加密存储，密钥与数据库分离。拉取前拒绝回环、链路本地和云元数据地址，或要求操作者显式允许内网。跨主机重定向时确认 Authorization 被剥离。后续提交中的 secretbox 不在本基准。"
+  },
+  {
+    "id": "ULTRA-03",
+    "级别": "中",
+    "类别": "更新通道",
+    "路径": "selfupdate/github.go",
+    "行号": "13-22",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/selfupdate/github.go#L19",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。自更新仓库常量 Repo = jiwoochris/artex-global，不是本 fork，也不是 parent markmini1234/ARTEX-Ultra。stage.go 在同一 Release 上下载 SHA256SUMS 与 zip 并比较（18-19、90-93 行）。release.yml 在同一作业用 sha256sum 生成该文件并调用 softprops/action-gh-release@v2 上传，未见 cosign 或 GPG 签名。docker-compose.yml 20 行镜像为 ghcr.io/jiwoochris/artex-global:${ARTEX_TAG:-latest}，无 digest。更新由已登录接口触发，启动脚本本身不下载。",
+    "建议": "把更新源设为本部署所跟踪的仓库，或在文档中把第三方发布者写成显式信任根。为 SHA256SUMS 增加与二进制分离的签名。Compose 使用不可变 digest 或已签名标签，避免默认 latest。"
+  },
+  {
+    "id": "ULTRA-04",
+    "级别": "中",
+    "类别": "监听与记录代理",
+    "路径": "traffic/traffic.go",
+    "行号": "243-246",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/traffic/traffic.go#L243",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。二进制默认监听 127.0.0.1:8787 与 127.0.0.1:8788（cmd/artex/main.go 62-64 行）。镜像 CMD 改为 :8787 与 :8788。Compose 将宿主 8787 默认发布到 127.0.0.1，8788 固定 127.0.0.1（docker-compose.yml 46-47 行）。记录代理 NewProxy 仅设置 Addr、SslInsecure: true 与 CA 路径，没有代理认证。同一用户定义网络中的容器可以访问该容器的监听地址。SslInsecure 使代理不校验目标证书，这是取证功能，也会让代理到目标路径上的证书替换不被发现。enrich/enrich.go 96 行探测客户端同样跳过 TLS 校验。",
+    "建议": "镜像 CMD 与二进制默认值同为回环，需要对外时再显式放宽。给记录代理加认证或只绑定容器回环。把跳过证书校验限制在操作者打开的取证模式。"
+  },
+  {
+    "id": "ULTRA-05",
+    "级别": "中",
+    "类别": "安装期远程代码",
+    "路径": "install.sh",
+    "行号": "22",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/install.sh#L22",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。install.sh 在 Linux 且操作者回答安装 Docker 时执行 curl -fsSL https://get.docker.com | sh。Dockerfile 20 行把 https://deb.nodesource.com/setup_20.x 管道给 bash，28 行 npm install -g @playwright/mcp@latest @playwright/cli@latest playwright@latest。这些步骤在构建或安装时从网络取得可执行内容，标签为浮动的 latest 或未钉提交的安装脚本。",
+    "建议": "安装 Docker 改为发行版包或已校验的离线包。Node 与 Playwright 钉住版本和 integrity，去掉构建期的 curl|bash。"
+  },
+  {
+    "id": "ULTRA-06",
+    "级别": "中",
+    "类别": "已知漏洞",
+    "路径": "go.mod",
+    "行号": "3-16",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/go.mod#L3",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。OSV 查询时间在 2026-12-14 23:17 香港时间之前。github.com/klauspost/compress@1.18.6 低于 GO-2026-5841（修复 1.18.7）与 GO-2026-6865（修复 1.20.2）；本仓在 server/skill_zip.go 与 server/task_archive_package.go import 其 zstd。go 1.26.3 低于多项 net/http 修复线 1.26.9 与 1.26.12（含 GO-2026-6603、GO-2026-7051）。默认服务器是明文 ListenAndServe，HTTP/2 服务端缺陷的默认可达性未核实。golang.org/x/crypto@0.55.0 低于 ssh 拒绝服务修复 0.56.0；本仓 Go 源码未见 crypto/ssh 或 openpgp 的 import，openpgp 无人维护公告的可达性未核实。golang.org/x/net@0.58.0 低于 html 修复 0.62.0；本仓直接 import 的是 idna 与 publicsuffix。web/package-lock.json 中 next@16.2.9 有 25 条 OSV 记录，内容多为图像优化、Server Actions 与 middleware；生产路径是静态导出嵌入 Go，这些服务端路径的可达性未核实。查询集合没有 MAL- 编号。",
+    "建议": "把 compress 升到至少 1.20.2，Go 工具链升到 1.26.12 或当前已修复的 1.26 补丁，并按调用点决定 x/net 与 x/crypto 是否升级。next 若只做静态导出，在供应链记录中按可达性区分；若有人运行 next dev 或 next start，按公告处理。"
+  },
+  {
+    "id": "ULTRA-07",
+    "级别": "低",
+    "类别": "供应链钉扎",
+    "路径": ".github/workflows/ci.yml",
+    "行号": "23-24",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/.github/workflows/ci.yml#L23",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。CI 与 Release 使用 actions/checkout@v4、actions/setup-go@v5、actions/setup-node@v4、docker/*@v3 至 @v6、softprops/action-gh-release@v2 等浮动主版本标签，不是提交 SHA。工作流权限在 CI 为 contents: read；Release 的 docker 作业使用 GITHUB_TOKEN 推送 ghcr。未见 pull_request_target。skills/api-recon/scripts/package-lock.json 的 85 条 resolved 都指向 registry.npmmirror.com，且 lock 名称为 spa-api-recon-runtime，package.json 名称为 api-recon-runtime。integrity 字段存在。web lock 全部为 registry.npmjs.org。",
+    "建议": "Action 钉到提交 SHA。重新生成 skill lock，使包名与官方 registry 一致；若必须使用镜像，写明镜像并保留 integrity。"
+  },
+  {
+    "id": "ULTRA-08",
+    "级别": "低",
+    "类别": "认证令牌传输",
+    "路径": "server/auth.go",
+    "行号": "511-518",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/server/auth.go#L511",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。extractToken 在 Authorization Bearer 与 artex_token cookie 之外接受 ?token= 查询参数，注释说明用于 SSE。查询参数会出现在访问日志、代理日志和 Referer 中。首次设密本身要求设置令牌或长度至少 8 的 ARTEX_ADMIN_PASSWORD，口令以 bcrypt 存储，未见硬编码管理员口令。",
+    "建议": "SSE 改为短期一次性票据或只接受首部/cookie，避免长期 JWT 进入 URL。"
+  },
+  {
+    "id": "ULTRA-09",
+    "级别": "低",
+    "类别": "策略绕过面",
+    "路径": "security/policy/assess.go",
+    "行号": "131-137",
+    "commit_sha": "c7e7e50efb6cd4922937d74c550eff3351589436",
+    "证据链接": "https://github.com/Silver-cybersec/ARTEX-Ultra/blob/c7e7e50efb6cd4922937d74c550eff3351589436/security/policy/assess.go#L131",
+    "确认状态": "已确认",
+    "描述": "仓库 Silver-cybersec/ARTEX-Ultra，基准 c7e7e50efb6cd4922937d74c550eff3351589436。主机逃逸信号是命令文本中的字面子串，包括 /proc/1/environ 与 /proc/self/environ，权重 0.9，单条即可达到 critical 并建议 quarantine。docs/security-evolution/07-sandbox-and-egress.md 将该匹配写成 /proc/*/environ。编码、拆分或不含这些字面量的读法不会命中。这是启发式，不是内核强制。",
+    "建议": "文档改成与字面量一致。隔离应依赖命名空间、只读挂载和能力集，而不是命令字符串。"
+  }
+]
